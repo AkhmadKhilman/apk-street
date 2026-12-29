@@ -4,11 +4,16 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:latihan_flutter_1/api/api_service.dart';
 import 'package:latihan_flutter_1/fcm_token_widget.dart';
+import 'package:latihan_flutter_1/models/chat.dart';
 import 'package:latihan_flutter_1/models/user_profile.dart';
 import 'package:latihan_flutter_1/notification_service.dart';
 import 'package:latihan_flutter_1/screens/inbox_screen.dart';
 import 'package:latihan_flutter_1/screens/profile_screen.dart';
 import 'package:latihan_flutter_1/screens/chat_list_screen.dart';
+import 'package:latihan_flutter_1/models/run.dart';
+import 'package:latihan_flutter_1/screens/run_screen.dart';
+import 'package:latihan_flutter_1/screens/run_history_screen.dart';
+import 'package:latihan_flutter_1/widgets/dashboard_widgets.dart';
 
 /// Dashboard setelah login (pengganti UserInfoScreen di materi 7).
 ///
@@ -17,6 +22,7 @@ import 'package:latihan_flutter_1/screens/chat_list_screen.dart';
 ///   2. POST /api/me/devices   → FCM token HP ini didaftarkan ke backend
 ///   3. GET  /api/me/notifications?unread=1 → jumlah belum dibaca (badge)
 ///   4. GET  /api/me/chats → jumlah pesan chat belum dibaca ([Materi 10])
+///  5. GET  /api/me/runs?limit=1 → total jarak lari untuk kartu Lari ([Materi 12])
 class DashboardScreen extends StatefulWidget {
   final User user;
 
@@ -30,7 +36,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   late Future<UserProfile> _profileFuture;
   int _unread = 0;
   int _chatUnread = 0; // [Materi 10]
+  NotificationService? _notifs; // notifikasi terbaru + unreadCount
+  ChatList? _chats;
+  RunTotals? _runTotals;
   StreamSubscription? _messageSub;
+  Timer? _refreshTimer;
 
   @override
   void initState() {
@@ -64,6 +74,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (mounted) setState(() => _chatUnread = chats.totalUnread);
     } on ApiException catch (e) {
       debugPrint('[API] Gagal memuat jumlah chat belum dibaca: $e');
+    }
+    // [Materi 12] total lari (cukup 1 lari, yang dibutuhkan hanya summary)
+    try {
+      final runs = await ApiService.getRuns(limit: 1);
+      if (mounted) setState(() => _runTotals = runs.totals);
+    } on ApiException catch (e) {
+      debugPrint('[API] Gagal memuat ringkasan lari: $e');
     }
 
     _loadUnread();
@@ -115,6 +132,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const ChatListScreen()),
+    );
+    _loadUnread();
+  }
+
+  Future<void> _openRun() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const RunScreen()),
+    );
+    _loadUnread();
+  }
+
+  Future<void> _openRunHistory() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const RunHistoryScreen()),
     );
     _loadUnread();
   }
@@ -264,6 +297,45 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             trailing: const Icon(Icons.chevron_right),
             onTap: _openChats,
+          ),
+        ),
+
+        const SizedBox(height: 12),
+        // [Materi 12] kartu Lari: buka pelacak, atau langsung ke Riwayat
+        DashboardCard(
+          onTap: _openRun,
+          child: Row(
+            children: [
+              IconBubble(
+                icon: Icons.directions_run,
+                color: Colors.deepOrange.shade700,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Lari',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      (_runTotals?.totalRuns ?? 0) > 0
+                          ? 'Total ${formatJarak(_runTotals!.totalDistanceM)} km • ${_runTotals!.totalRuns} lari'
+                          : 'Lacak jarak, waktu & pace lari Anda',
+                      style: const TextStyle(color: Colors.black54),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: _openRunHistory,
+                child: const Text('Riwayat'),
+              ),
+            ],
           ),
         ),
 
