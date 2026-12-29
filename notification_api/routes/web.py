@@ -31,7 +31,6 @@ def history_page():
 
 
 @bp.get("/runs")
-@login_required_page
 def runs_page():
     """[Materi 12] Riwayat lari semua user."""
     return render_template("runs.html", page="runs")

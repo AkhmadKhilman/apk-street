@@ -36,11 +36,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   late Future<UserProfile> _profileFuture;
   int _unread = 0;
   int _chatUnread = 0; // [Materi 10]
-  NotificationService? _notifs; // notifikasi terbaru + unreadCount
-  ChatList? _chats;
+  // NotificationService? _notifs; // notifikasi terbaru + unreadCount
+  // ChatList? _chats;
   RunTotals? _runTotals;
   StreamSubscription? _messageSub;
-  Timer? _refreshTimer;
+  // Timer? _refreshTimer;
 
   @override
   void initState() {

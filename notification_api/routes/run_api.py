@@ -30,7 +30,7 @@ from datetime import datetime, timedelta, timezone
 from flask import Blueprint, g, request
 from pymysql.err import IntegrityError
 
-from auth import require_admin, require_firebase_user
+from auth import require_api_key, require_firebase_user
 from db import execute, execute_many, get_db, query_all, query_one
 from responses import error, ok
 
@@ -381,7 +381,7 @@ def delete_run(run_id):
 #  3. WEB ADMIN — riwayat lari semua user
 # ================================================================
 @admin_bp.before_request
-@require_admin
+@require_api_key
 def _check_admin():
     return None
 
@@ -393,6 +393,7 @@ ADMIN_SELECT = (
 
 
 @admin_bp.get("/runs")
+@require_api_key
 def admin_list_runs():
     """?user_id=3  atau  ?search=budi (nama / email)."""
     sql, params = ADMIN_SELECT + " WHERE 1=1", []
@@ -415,6 +416,7 @@ def admin_list_runs():
 
 
 @admin_bp.get("/runs/<int:run_id>")
+@require_api_key
 def admin_get_run(run_id):
     row = query_one(ADMIN_SELECT + " WHERE r.id = %s", (run_id,))
     if row is None:
